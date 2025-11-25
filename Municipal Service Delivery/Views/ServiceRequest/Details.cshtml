@@ -1,0 +1,229 @@
+@model Municipal_Service_Delivery.Models.ServiceRequest
+@{
+    ViewData["Title"] = "Service Request Details";
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="mb-0">Service Request #@Model.Id</h4>
+                <div>
+                    <span class="badge bg-@(Model.Status switch {
+                        RequestStatus.Submitted => "secondary",
+                        RequestStatus.UnderReview => "info",
+                        RequestStatus.InProgress => "warning",
+                        RequestStatus.Completed => "success",
+                        RequestStatus.Cancelled => "dark",
+                        RequestStatus.Rejected => "danger",
+                        _ => "secondary"
+                    }) fs-6">
+                        @Model.Status
+                    </span>
+                    <span class="badge bg-@(Model.Priority switch {
+                        Priority.Low => "success",
+                        Priority.Medium => "warning",
+                        Priority.High => "danger",
+                        Priority.Critical => "dark",
+                        _ => "secondary"
+                    }) fs-6 ms-2">
+                        @Model.Priority
+                    </span>
+                </div>
+            </div>
+            <div class="card-body">
+                <h5 class="card-title">@Model.Title</h5>
+                <p class="card-text">@Model.Description</p>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <h6>Issue Details</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Type:</strong> 
+                                @(Model.Type switch {
+                                    ServiceType.Pothole => "🚧 Pothole",
+                                    ServiceType.WaterLeak => "💧 Water Leak",
+                                    ServiceType.PowerFault => "⚡ Power Fault",
+                                    ServiceType.StreetLight => "💡 Street Light",
+                                    ServiceType.TrafficSignal => "🚦 Traffic Signal",
+                                    ServiceType.GarbageCollection => "🗑️ Garbage Collection",
+                                    ServiceType.Other => "❓ Other",
+                                    _ => Model.Type.ToString()
+                                })
+                            </li>
+                            <li><strong>Location:</strong> @Model.Location</li>
+                            @if (Model.Latitude.HasValue && Model.Longitude.HasValue)
+                            {
+                                <li><strong>Coordinates:</strong> @Model.Latitude, @Model.Longitude</li>
+                            }
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Reporter Information</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Name:</strong> @Model.ReporterName</li>
+                            <li><strong>Email:</strong> @Model.ReporterEmail</li>
+                            @if (!string.IsNullOrEmpty(Model.ReporterPhone))
+                            {
+                                <li><strong>Phone:</strong> @Model.ReporterPhone</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+
+                @if (Model.Images.Any())
+                {
+                    <div class="mb-4">
+                        <h6>Photos</h6>
+                        <div class="row">
+                            @foreach (var image in Model.Images)
+                            {
+                                <div class="col-md-4 mb-3">
+                                    <div class="card">
+                                        <img src="@image.FilePath" class="card-img-top" alt="Issue photo" style="height: 200px; object-fit: cover;">
+                                        <div class="card-body p-2">
+                                            <small class="text-muted">@image.UploadedDate.ToString("MMM dd, yyyy")</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(Model.AssignedTo))
+                {
+                    <div class="alert alert-info">
+                        <strong>Assigned to:</strong> @Model.AssignedTo
+                    </div>
+                }
+
+                @if (!string.IsNullOrEmpty(Model.ResolutionNotes))
+                {
+                    <div class="alert alert-success">
+                        <h6>Resolution Notes</h6>
+                        <p class="mb-0">@Model.ResolutionNotes</p>
+                    </div>
+                }
+
+                @if (Model.EstimatedCost.HasValue || Model.ActualCost.HasValue)
+                {
+                    <div class="row">
+                        @if (Model.EstimatedCost.HasValue)
+                        {
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h6 class="card-title">Estimated Cost</h6>
+                                        <h4 class="text-primary">R @Model.EstimatedCost.Value.ToString("N2")</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        @if (Model.ActualCost.HasValue)
+                        {
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h6 class="card-title">Actual Cost</h6>
+                                        <h4 class="text-success">R @Model.ActualCost.Value.ToString("N2")</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+            <div class="card-footer">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <small class="text-muted">
+                            <strong>Created:</strong> @Model.CreatedDate.ToString("MMM dd, yyyy 'at' HH:mm")<br>
+                            @if (Model.UpdatedDate.HasValue)
+                            {
+                                <strong>Last Updated:</strong> @Model.UpdatedDate.Value.ToString("MMM dd, yyyy 'at' HH:mm")
+                            }
+                            @if (Model.ResolvedDate.HasValue)
+                            {
+                                <br><strong>Resolved:</strong> @Model.ResolvedDate.Value.ToString("MMM dd, yyyy 'at' HH:mm")
+                            }
+                        </small>
+                    </div>
+                    <div>
+                        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <a asp-action="Index" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Comments Section -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">💬 Comments (@Model.Comments.Count)</h5>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                @if (Model.Comments.Any())
+                {
+                    @foreach (var comment in Model.Comments.OrderBy(c => c.CreatedDate))
+                    {
+                        <div class="mb-3 p-3 @(comment.IsInternal ? "bg-light border-start border-3 border-warning" : "bg-white border")">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <strong>@comment.AuthorName</strong>
+                                <small class="text-muted">@comment.CreatedDate.ToString("MMM dd, HH:mm")</small>
+                            </div>
+                            <p class="mb-0">@comment.Comment</p>
+                            @if (comment.IsInternal)
+                            {
+                                <small class="text-warning"><i class="fas fa-lock"></i> Internal Note</small>
+                            }
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted text-center">No comments yet.</p>
+                }
+            </div>
+        </div>
+
+        <!-- Add Comment Form -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Add Comment</h6>
+            </div>
+            <div class="card-body">
+                <form asp-controller="ServiceRequest" asp-action="AddComment" method="post">
+                    <input type="hidden" name="serviceRequestId" value="@Model.Id" />
+                    <div class="mb-3">
+                        <label for="authorName" class="form-label">Your Name</label>
+                        <input type="text" name="authorName" id="authorName" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label for="authorEmail" class="form-label">Email (Optional)</label>
+                        <input type="email" name="authorEmail" id="authorEmail" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="comment" class="form-label">Comment</label>
+                        <textarea name="comment" id="comment" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input type="checkbox" name="isInternal" id="isInternal" class="form-check-input" />
+                            <label for="isInternal" class="form-check-label">Internal Note (Municipal Staff Only)</label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-comment"></i> Add Comment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

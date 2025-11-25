@@ -1,0 +1,145 @@
+@model Municipal_Service_Delivery.Models.ServiceRequest
+@{
+    ViewData["Title"] = "Report Service Issue";
+}
+
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">📝 Report a Service Issue</h4>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Type" class="form-label">Issue Type *</label>
+                                <select asp-for="Type" class="form-select" required>
+                                    <option value="">Select Issue Type</option>
+                                    <option value="Pothole">🚧 Pothole</option>
+                                    <option value="WaterLeak">💧 Water Leak</option>
+                                    <option value="PowerFault">⚡ Power Fault</option>
+                                    <option value="StreetLight">💡 Street Light</option>
+                                    <option value="TrafficSignal">🚦 Traffic Signal</option>
+                                    <option value="GarbageCollection">🗑️ Garbage Collection</option>
+                                    <option value="Other">❓ Other</option>
+                                </select>
+                                <span asp-validation-for="Type" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Priority" class="form-label">Priority</label>
+                                <select asp-for="Priority" class="form-select">
+                                    <option value="Low">🟢 Low</option>
+                                    <option value="Medium" selected>🟡 Medium</option>
+                                    <option value="High">🟠 High</option>
+                                    <option value="Critical">🔴 Critical</option>
+                                </select>
+                                <span asp-validation-for="Priority" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label">Title *</label>
+                        <input asp-for="Title" class="form-control" placeholder="Brief description of the issue" required />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description *</label>
+                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Detailed description of the issue, including any safety concerns" required></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Location" class="form-label">Location *</label>
+                        <input asp-for="Location" class="form-control" placeholder="Street address, intersection, or landmark" required />
+                        <span asp-validation-for="Location" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Latitude" class="form-label">Latitude (Optional)</label>
+                                <input asp-for="Latitude" type="number" step="any" class="form-control" placeholder="e.g., -26.2041" />
+                                <span asp-validation-for="Latitude" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="Longitude" class="form-label">Longitude (Optional)</label>
+                                <input asp-for="Longitude" type="number" step="any" class="form-control" placeholder="e.g., 28.0473" />
+                                <span asp-validation-for="Longitude" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Photos (Optional)</label>
+                        <input type="file" name="images" multiple accept="image/*" class="form-control" />
+                        <div class="form-text">Upload photos to help us understand the issue better. Maximum 5 images.</div>
+                    </div>
+
+                    <hr class="my-4">
+                    <h5 class="mb-3">Contact Information</h5>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="ReporterName" class="form-label">Your Name *</label>
+                                <input asp-for="ReporterName" class="form-control" placeholder="Full name" required />
+                                <span asp-validation-for="ReporterName" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label asp-for="ReporterEmail" class="form-label">Email Address *</label>
+                                <input asp-for="ReporterEmail" type="email" class="form-control" placeholder="your.email@example.com" required />
+                                <span asp-validation-for="ReporterEmail" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ReporterPhone" class="form-label">Phone Number (Optional)</label>
+                        <input asp-for="ReporterPhone" type="tel" class="form-control" placeholder="+27 XX XXX XXXX" />
+                        <span asp-validation-for="ReporterPhone" class="text-danger"></span>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a asp-action="Index" class="btn btn-secondary me-md-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> Submit Report
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        // Auto-populate type from URL parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const typeParam = urlParams.get('type');
+        if (typeParam) {
+            document.querySelector('select[name="Type"]').value = typeParam;
+        }
+        
+        // Get current location if available
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(position) {
+                document.querySelector('input[name="Latitude"]').value = position.coords.latitude.toFixed(6);
+                document.querySelector('input[name="Longitude"]').value = position.coords.longitude.toFixed(6);
+            });
+        }
+    </script>
+}

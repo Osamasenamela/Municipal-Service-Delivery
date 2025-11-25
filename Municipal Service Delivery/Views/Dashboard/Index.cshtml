@@ -1,0 +1,212 @@
+@model Municipal_Service_Delivery.Controllers.DashboardViewModel
+@{
+    ViewData["Title"] = "Municipal Dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📊 Municipal Dashboard</h2>
+    <div>
+        <a asp-controller="Dashboard" asp-action="Budget" class="btn btn-outline-success me-2">
+            <i class="fas fa-money-bill-wave"></i> Budget
+        </a>
+        <a asp-controller="Dashboard" asp-action="Analytics" class="btn btn-outline-info">
+            <i class="fas fa-chart-line"></i> Analytics
+        </a>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="row mb-4">
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">@Model.TotalRequests</h3>
+                <p class="card-text">Total Requests</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">@Model.PendingRequests</h3>
+                <p class="card-text">Pending</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">@Model.InProgressRequests</h3>
+                <p class="card-text">In Progress</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">@Model.CompletedRequests</h3>
+                <p class="card-text">Completed</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-danger">@Model.CriticalRequests</h3>
+                <p class="card-text">Critical</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-secondary">@(Model.TotalRequests - Model.CompletedRequests)</h3>
+                <p class="card-text">Outstanding</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Requests -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">📋 Recent Service Requests</h5>
+                <a asp-controller="ServiceRequest" asp-action="Index" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                @if (Model.RecentRequests.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Priority</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var request in Model.RecentRequests)
+                                {
+                                    <tr>
+                                        <td>#@request.Id</td>
+                                        <td>@request.Title</td>
+                                        <td>
+                                            <span class="badge bg-secondary">
+                                                @(request.Type switch {
+                                                    ServiceType.Pothole => "🚧 Pothole",
+                                                    ServiceType.WaterLeak => "💧 Water Leak",
+                                                    ServiceType.PowerFault => "⚡ Power Fault",
+                                                    ServiceType.StreetLight => "💡 Street Light",
+                                                    ServiceType.TrafficSignal => "🚦 Traffic Signal",
+                                                    ServiceType.GarbageCollection => "🗑️ Garbage Collection",
+                                                    ServiceType.Other => "❓ Other",
+                                                    _ => request.Type.ToString()
+                                                })
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-@(request.Status switch {
+                                                RequestStatus.Submitted => "secondary",
+                                                RequestStatus.UnderReview => "info",
+                                                RequestStatus.InProgress => "warning",
+                                                RequestStatus.Completed => "success",
+                                                RequestStatus.Cancelled => "dark",
+                                                RequestStatus.Rejected => "danger",
+                                                _ => "secondary"
+                                            })">
+                                                @request.Status
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-@(request.Priority switch {
+                                                Priority.Low => "success",
+                                                Priority.Medium => "warning",
+                                                Priority.High => "danger",
+                                                Priority.Critical => "dark",
+                                                _ => "secondary"
+                                            })">
+                                                @request.Priority
+                                            </span>
+                                        </td>
+                                        <td>@request.CreatedDate.ToString("MMM dd")</td>
+                                        <td>
+                                            <a asp-controller="ServiceRequest" asp-action="Details" asp-route-id="@request.Id" class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center">No recent requests found.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">📈 Requests by Type</h6>
+            </div>
+            <div class="card-body">
+                @if (Model.RequestsByType.Any())
+                {
+                    @foreach (var item in Model.RequestsByType)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>@item.Type</span>
+                            <span class="badge bg-primary">@item.Count</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No data available</p>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">📊 Status Distribution</h6>
+            </div>
+            <div class="card-body">
+                @if (Model.RequestsByStatus.Any())
+                {
+                    @foreach (var item in Model.RequestsByStatus)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>@item.Status</span>
+                            <span class="badge bg-@(item.Status switch {
+                                RequestStatus.Submitted => "secondary",
+                                RequestStatus.UnderReview => "info",
+                                RequestStatus.InProgress => "warning",
+                                RequestStatus.Completed => "success",
+                                RequestStatus.Cancelled => "dark",
+                                RequestStatus.Rejected => "danger",
+                                _ => "secondary"
+                            })">@item.Count</span>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted">No data available</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>

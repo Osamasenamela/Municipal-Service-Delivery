@@ -1,0 +1,218 @@
+@model Municipal_Service_Delivery.Controllers.BudgetViewModel
+@{
+    ViewData["Title"] = "Budget Overview";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>💰 Budget Overview</h2>
+    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-primary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<!-- Budget Summary -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center bg-primary text-white">
+            <div class="card-body">
+                <h3>R @Model.TotalAllocated.ToString("N0")</h3>
+                <p class="mb-0">Total Allocated</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center bg-success text-white">
+            <div class="card-body">
+                <h3>R @Model.TotalSpent.ToString("N0")</h3>
+                <p class="mb-0">Total Spent</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center bg-info text-white">
+            <div class="card-body">
+                <h3>R @Model.TotalRemaining.ToString("N0")</h3>
+                <p class="mb-0">Remaining</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Budget Utilization Chart -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📊 Budget Utilization by Department</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.Budgets.Any())
+                {
+                    @foreach (var budget in Model.Budgets)
+                    {
+                        var utilizationPercentage = budget.AllocatedAmount > 0 ? (budget.SpentAmount / budget.AllocatedAmount) * 100 : 0;
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong>@budget.Department - @budget.Category</strong>
+                                <span class="text-muted">@utilizationPercentage.ToString("F1")% utilized</span>
+                            </div>
+                            <div class="progress" style="height: 20px;">
+                                <div class="progress-bar @(utilizationPercentage > 80 ? "bg-danger" : utilizationPercentage > 60 ? "bg-warning" : "bg-success")" 
+                                     role="progressbar" 
+                                     style="width: @(Math.Min(utilizationPercentage, 100))%"
+                                     aria-valuenow="@utilizationPercentage" 
+                                     aria-valuemin="0" 
+                                     aria-valuemax="100">
+                                    @utilizationPercentage.ToString("F1")%
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                <small class="text-muted">Allocated: R @budget.AllocatedAmount.ToString("N0")</small>
+                                <small class="text-muted">Spent: R @budget.SpentAmount.ToString("N0")</small>
+                                <small class="text-muted">Remaining: R @budget.RemainingAmount.ToString("N0")</small>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted text-center">No budget data available.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Budget Details Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📋 Detailed Budget Breakdown</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.Budgets.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Department</th>
+                                    <th>Category</th>
+                                    <th>Allocated</th>
+                                    <th>Spent</th>
+                                    <th>Remaining</th>
+                                    <th>Utilization</th>
+                                    <th>Fiscal Year</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var budget in Model.Budgets.OrderBy(b => b.Department).ThenBy(b => b.Category))
+                                {
+                                    var utilizationPercentage = budget.AllocatedAmount > 0 ? (budget.SpentAmount / budget.AllocatedAmount) * 100 : 0;
+                                    <tr>
+                                        <td>@budget.Department</td>
+                                        <td>@budget.Category</td>
+                                        <td>R @budget.AllocatedAmount.ToString("N0")</td>
+                                        <td>R @budget.SpentAmount.ToString("N0")</td>
+                                        <td>R @budget.RemainingAmount.ToString("N0")</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress me-2" style="width: 100px; height: 10px;">
+                                                    <div class="progress-bar @(utilizationPercentage > 80 ? "bg-danger" : utilizationPercentage > 60 ? "bg-warning" : "bg-success")" 
+                                                         style="width: @(Math.Min(utilizationPercentage, 100))%"></div>
+                                                </div>
+                                                <small>@utilizationPercentage.ToString("F1")%</small>
+                                            </div>
+                                        </td>
+                                        <td>@budget.FiscalYear</td>
+                                        <td>
+                                            <span class="badge @(budget.IsActive ? "bg-success" : "bg-secondary")">
+                                                @(budget.IsActive ? "Active" : "Inactive")
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center">No budget data available.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Budget Insights -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">💡 Budget Insights</h6>
+            </div>
+            <div class="card-body">
+                @{
+                    var overBudgetDepartments = Model.Budgets.Where(b => b.SpentAmount > b.AllocatedAmount).ToList();
+                    var highUtilizationDepartments = Model.Budgets.Where(b => b.AllocatedAmount > 0 && (b.SpentAmount / b.AllocatedAmount) > 0.8m).ToList();
+                }
+                
+                @if (overBudgetDepartments.Any())
+                {
+                    <div class="alert alert-danger">
+                        <strong>⚠️ Over Budget:</strong>
+                        <ul class="mb-0">
+                            @foreach (var dept in overBudgetDepartments)
+                            {
+                                <li>@dept.Department - @dept.Category</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                
+                @if (highUtilizationDepartments.Any())
+                {
+                    <div class="alert alert-warning">
+                        <strong>⚠️ High Utilization (>80%):</strong>
+                        <ul class="mb-0">
+                            @foreach (var dept in highUtilizationDepartments)
+                            {
+                                <li>@dept.Department - @dept.Category</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                
+                @if (!overBudgetDepartments.Any() && !highUtilizationDepartments.Any())
+                {
+                    <div class="alert alert-success">
+                        <strong>✅ All departments are within budget limits.</strong>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">📈 Quick Stats</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-primary">@Model.Budgets.Count</h4>
+                        <small class="text-muted">Departments</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-success">@(Model.TotalAllocated > 0 ? ((Model.TotalSpent / Model.TotalAllocated) * 100).ToString("F1") : "0")%</h4>
+                        <small class="text-muted">Overall Utilization</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,313 @@
+@model Municipal_Service_Delivery.Controllers.AnalyticsViewModel
+@{
+    ViewData["Title"] = "Analytics";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>📈 Analytics Dashboard</h2>
+    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-primary">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<!-- Key Performance Indicators -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">@Model.AverageResolutionTime.ToString("F1")</h3>
+                <p class="card-text">Avg. Resolution Time (Days)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">@Model.RequestsByMonth.Sum(r => r.Count)</h3>
+                <p class="card-text">Requests (6 Months)</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">@Model.TopIssueTypes.Count</h3>
+                <p class="card-text">Issue Categories</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">@Model.BudgetUtilization.Count</h3>
+                <p class="card-text">Budget Categories</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Monthly Trends -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">📊 Monthly Request Trends</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.RequestsByMonth.Any())
+                {
+                    <canvas id="monthlyChart" width="400" height="200"></canvas>
+                }
+                else
+                {
+                    <p class="text-muted text-center">No monthly data available.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Issue Types -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">🔝 Top Issue Types</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.TopIssueTypes.Any())
+                {
+                    @foreach (var issueType in Model.TopIssueTypes)
+                    {
+                        var maxCount = Model.TopIssueTypes.Max(t => t.Count);
+                        var percentage = maxCount > 0 ? (issueType.Count * 100.0 / maxCount) : 0;
+                        
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span>
+                                    @(issueType.Type switch {
+                                        ServiceType.Pothole => "🚧 Pothole",
+                                        ServiceType.WaterLeak => "💧 Water Leak",
+                                        ServiceType.PowerFault => "⚡ Power Fault",
+                                        ServiceType.StreetLight => "💡 Street Light",
+                                        ServiceType.TrafficSignal => "🚦 Traffic Signal",
+                                        ServiceType.GarbageCollection => "🗑️ Garbage Collection",
+                                        ServiceType.Other => "❓ Other",
+                                        _ => issueType.Type.ToString()
+                                    })
+                                </span>
+                                <span class="badge bg-primary">@issueType.Count</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: @percentage%"></div>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted text-center">No issue type data available.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Budget Utilization -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">💰 Budget Utilization Analysis</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.BudgetUtilization.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Department</th>
+                                    <th>Category</th>
+                                    <th>Allocated</th>
+                                    <th>Spent</th>
+                                    <th>Utilization</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var budget in Model.BudgetUtilization.OrderByDescending(b => b.UtilizationPercentage))
+                                {
+                                    <tr>
+                                        <td>@budget.Department</td>
+                                        <td>@budget.Category</td>
+                                        <td>R @budget.AllocatedAmount.ToString("N0")</td>
+                                        <td>R @budget.SpentAmount.ToString("N0")</td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <div class="progress me-2" style="width: 100px; height: 10px;">
+                                                    <div class="progress-bar @(budget.UtilizationPercentage > 80 ? "bg-danger" : budget.UtilizationPercentage > 60 ? "bg-warning" : "bg-success")" 
+                                                         style="width: @(Math.Min(budget.UtilizationPercentage, 100))%"></div>
+                                                </div>
+                                                <small>@budget.UtilizationPercentage.ToString("F1")%</small>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge @(budget.UtilizationPercentage > 100 ? "bg-danger" : budget.UtilizationPercentage > 80 ? "bg-warning" : "bg-success")">
+                                                @(budget.UtilizationPercentage > 100 ? "Over Budget" : budget.UtilizationPercentage > 80 ? "High" : "Good")
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted text-center">No budget utilization data available.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Performance Insights -->
+<div class="row mt-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">📈 Performance Insights</h6>
+            </div>
+            <div class="card-body">
+                @if (Model.AverageResolutionTime > 0)
+                {
+                    <div class="mb-3">
+                        <strong>Average Resolution Time:</strong> @Model.AverageResolutionTime.ToString("F1") days
+                        @if (Model.AverageResolutionTime < 7)
+                        {
+                            <span class="badge bg-success ms-2">Excellent</span>
+                        }
+                        else if (Model.AverageResolutionTime < 14)
+                        {
+                            <span class="badge bg-warning ms-2">Good</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger ms-2">Needs Improvement</span>
+                        }
+                    </div>
+                }
+                
+                @if (Model.RequestsByMonth.Any())
+                {
+                    var currentMonth = Model.RequestsByMonth.LastOrDefault();
+                    var previousMonth = Model.RequestsByMonth.SkipLast(1).LastOrDefault();
+                    
+                    if (currentMonth != null && previousMonth != null)
+                    {
+                        var change = currentMonth.Count - previousMonth.Count;
+                        var changePercentage = previousMonth.Count > 0 ? (change * 100.0 / previousMonth.Count) : 0;
+                        
+                        <div class="mb-3">
+                            <strong>Monthly Trend:</strong>
+                            @if (change > 0)
+                            {
+                                <span class="text-danger">+@change requests (+@changePercentage.ToString("F1")%)</span>
+                            }
+                            else if (change < 0)
+                            {
+                                <span class="text-success">@change requests (@changePercentage.ToString("F1")%)</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">No change</span>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">🎯 Recommendations</h6>
+            </div>
+            <div class="card-body">
+                @{
+                    var recommendations = new List<string>();
+                    
+                    if (Model.AverageResolutionTime > 14)
+                    {
+                        recommendations.Add("Consider increasing staff or improving processes to reduce resolution time.");
+                    }
+                    
+                    var highUtilizationBudgets = Model.BudgetUtilization.Where(b => b.UtilizationPercentage > 80).ToList();
+                    if (highUtilizationBudgets.Any())
+                    {
+                        recommendations.Add($"Review budget allocations for {string.Join(", ", highUtilizationBudgets.Select(b => b.Department))}.");
+                    }
+                    
+                    var topIssueType = Model.TopIssueTypes.FirstOrDefault();
+                    if (topIssueType != null)
+                    {
+                        recommendations.Add($"Focus resources on {topIssueType.Type} issues (most common type).");
+                    }
+                }
+                
+                @if (recommendations.Any())
+                {
+                    <ul class="mb-0">
+                        @foreach (var recommendation in recommendations)
+                        {
+                            <li>@recommendation</li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    <p class="text-muted">No specific recommendations at this time.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Monthly Chart
+        @if (Model.RequestsByMonth.Any())
+        {
+            <text>
+            const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+            const monthlyData = @Html.Raw(Json.Serialize(Model.RequestsByMonth.Select(r => new { 
+                Month = new DateTime(r.Year, r.Month, 1).ToString("MMM yyyy"), 
+                Count = r.Count 
+            })));
+            
+            new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: monthlyData.map(d => d.month),
+                    datasets: [{
+                        label: 'Service Requests',
+                        data: monthlyData.map(d => d.count),
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            </text>
+        }
+    </script>
+}
